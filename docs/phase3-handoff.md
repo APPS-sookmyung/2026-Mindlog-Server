@@ -1,6 +1,6 @@
 # 페이즈 3 · AI 연결과 집계 함수
 
-개발계획의 페이즈 3 범위다. OpenAI를 먼저 연결하되 제공자 교체는 `LlmTransport`와 설정 빈으로 한정했다. 사용법·실제 호출 검증 명령은 [LLM 연결](llm-client.md)에 있다. 리포트 HTTP API와 알림·푸시는 다음 페이즈다.
+개발계획의 페이즈 3 범위다. OpenAI를 먼저 연결하되 제공자 교체는 `LlmTransport`와 설정 빈으로 한정했다. 사용법·실제 호출 검증 명령은 [LLM 연결](llm-client.md)에 있다. 리포트 HTTP API와 알림·푸시 및 실제 인증·Before 연결은 [페이즈 4 인계](phase4-handoff.md)에 이어서 기록한다.
 
 기준: [개발계획](https://app.notion.com/p/e5367858ace1839b839101befb91d69e), [기능명세서](https://app.notion.com/p/f3067858ace1826ea48781fb048bf958), [API 명세서](https://app.notion.com/p/dec67858ace182a3b3d301a6cda55f54).
 
@@ -14,7 +14,7 @@
 | `WeeklySummaryCalculator.calculate(userId)` | `Summary` | 사용자 설정 sun/mon, 서울 시간의 이번 주 |
 | `StreakCalculator.calculate(userId)` | `Streak` | 서울 날짜로 오늘 또는 어제에서 이어지는 활동일 |
 
-최근 기록은 Before 하나가 한 항목이다. After가 없거나 DRAFT이면 `IN_PROGRESS`, 실제 점수는 `null`이다. FINALIZED의 실제 0점은 `0`으로 반환한다. 기록이 없으면 빈 배열이다.
+최근 기록은 Before 하나가 한 항목이다. After가 없으면 `IN_PROGRESS`, 임시 저장이면 `DRAFT`이며 두 경우 실제 점수는 `null`이다. 두 상태 모두 화면에서는 진행중으로 표시한다(최종 API 3-1·6-2 기준). FINALIZED의 실제 0점은 `0`으로 반환한다. 기록이 없으면 빈 배열이다.
 
 ```json
 [

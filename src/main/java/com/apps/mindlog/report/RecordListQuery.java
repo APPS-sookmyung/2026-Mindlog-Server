@@ -19,7 +19,7 @@ public class RecordListQuery {
         return jdbc.query("""
                 SELECT b.id before_id, a.id after_id, b.title, s.name situation_name, b.created_at,
                        b.expected_score,
-                       CASE WHEN a.record_status = 'FINALIZED' THEN 'FINALIZED' ELSE 'IN_PROGRESS' END status,
+                       COALESCE(a.record_status, 'IN_PROGRESS') status,
                        CASE WHEN a.record_status = 'FINALIZED' THEN a.actual_score ELSE NULL END actual_score
                 FROM before_logs b JOIN situation_types s ON s.id = b.situation_type_id
                 LEFT JOIN after_logs a ON a.before_log_id = b.id

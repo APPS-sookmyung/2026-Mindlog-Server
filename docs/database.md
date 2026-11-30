@@ -89,3 +89,7 @@ WHERE gender IS NULL OR birth_year IS NULL
 조회되는 계정은 실제 가입 정보로 정정한 뒤 마이그레이션을 재실행한다. V6는 누락·범위 오류가 있으면 첫 단계에서 중단되며 PostgreSQL 트랜잭션이 롤백된다. 성별이나 나이에 임의 기본값을 넣지 않는다.
 
 V6는 기기 캘린더용 `before_induce` 알림과 그 전달 이력을 제거한다. `after_induce` 알림과 전달 이력 및 Before·After 기록은 보존한다. 비교 화면 문구는 기존 원문에서 구하므로 `expected_score_comment`와 `actual_score_comment`는 제거한다. 이미 저장된 멱등 응답은 최초 응답 그대로 재생한다.
+
+## 페이즈 4 통합
+
+유안 브랜치의 기존 V6~V8은 main의 번호와 충돌해 이 통합 브랜치에서 V11~V13으로 이동했다. V14의 푸시 예약·리포트 산출 이력 구조, main V10 업그레이드와 이미 옛 번호를 적용한 DB의 제한은 [페이즈 4 인계](phase4-handoff.md#db-통합과-추가-구조)를 참고한다. 기존 V1~V10 내용은 유지한다.

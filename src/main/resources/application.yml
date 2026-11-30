@@ -23,6 +23,13 @@ jobrunr:
     enabled: false
 
 mindlog:
+  phase4:
+    scheduling-enabled: ${PHASE4_JOBS_ENABLED:false}
+  push:
+    enabled: ${FCM_ENABLED:false}
+    project-id: ${FCM_PROJECT_ID:}
+  operations:
+    sentry-dsn: ${SENTRY_DSN:}
   ai:
     provider: ${LLM_PROVIDER:none}
     max-requests-per-hour: ${LLM_MAX_REQUESTS_PER_HOUR:0}
@@ -34,3 +41,5 @@ mindlog:
       connect-timeout: ${LLM_CONNECT_TIMEOUT:10s}
       max-output-tokens: ${LLM_MAX_OUTPUT_TOKENS:4096}
       max-response-bytes: ${LLM_MAX_RESPONSE_BYTES:1000000}
+  security:
+    master-key: ${MINDLOG_AUTH_MASTER_KEY:}

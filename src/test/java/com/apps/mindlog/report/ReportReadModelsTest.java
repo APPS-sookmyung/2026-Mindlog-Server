@@ -130,6 +130,7 @@ class ReportReadModelsTest {
         assertThat(rows.getFirst().date()).hasToString("2026-11-23");
         assertThat(rows.get(1).actualScore()).isZero();
         assertThat(rows.get(2).actualScore()).isNull();
+        assertThat(rows.get(2).recordStatus()).isEqualTo("DRAFT");
         assertThat(rows).extracting(RecordListQuery.RecordSummary::beforeLogId).doesNotContain(first);
     }
 
@@ -162,7 +163,7 @@ class ReportReadModelsTest {
         jdbc.update("UPDATE before_logs SET updated_at=? WHERE id=?", stamp("2026-11-20T15:00:00Z"), record);
         after(record, "2026-11-21T15:00:00Z", "2026-11-22T15:00:00Z", 0);
 
-        var migration = Flyway.configure().dataSource(source).load();
+        var migration = Flyway.configure().dataSource(source).target("10").load();
         assertThat(migration.migrate().migrationsExecuted).isEqualTo(1);
         assertThat(migration.migrate().migrationsExecuted).isZero();
         assertThat(new StreakCalculator(jdbc, clock).calculate(900))

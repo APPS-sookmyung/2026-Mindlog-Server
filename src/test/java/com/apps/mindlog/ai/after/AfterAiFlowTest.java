@@ -33,7 +33,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 /** Default: real HTTP adapter with a local provider stub. Live calls require explicit environment opt-in. */
-@SpringBootTest(properties = {"mindlog.ai.provider=openai", "mindlog.ai.max-requests-per-hour=20", "mindlog.ai.dispatch-enabled=false"})
+@SpringBootTest(properties = {"mindlog.security.master-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "mindlog.ai.provider=openai", "mindlog.ai.max-requests-per-hour=20", "mindlog.ai.dispatch-enabled=false"})
 @AutoConfigureMockMvc
 @Import(AfterTestAdapters.class)
 class AfterAiFlowTest {

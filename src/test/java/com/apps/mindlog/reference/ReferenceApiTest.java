@@ -20,7 +20,7 @@ import static org.hamcrest.Matchers.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest
+@SpringBootTest(properties = "mindlog.security.master-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=")
 @AutoConfigureMockMvc
 @Import(ReferenceRepositoryTest.Database.class)
 @WithMockUser
@@ -173,9 +173,9 @@ class ReferenceApiTest {
     }
 
     @Test @WithAnonymousUser
-    void anonymousRequestsAreRejectedBeforeCatalogAccess() throws Exception {
-        mvc.perform(get("/api/emotion-characters").header("X-API-Version","1").header(HttpHeaders.IF_NONE_MATCH, "*"))
-                .andExpect(status().isUnauthorized())
-                .andExpect(content().contentTypeCompatibleWith("application/problem+json"));
+    void publicEmotionCatalogIsAvailableAnonymously() throws Exception {
+        mvc.perform(get("/api/emotion-characters").header("X-API-Version","1"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.content.length()").value(7));
     }
 }
