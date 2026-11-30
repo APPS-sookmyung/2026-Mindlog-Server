@@ -8,4 +8,4 @@
 
 모델 식별자는 LLM이 생성한 값이 아니라 `LlmClient.modelVersion()` 설정값이다. `ValidatingLlmClient` 생성 시 세 번째 인자로 실제 모델 식별자를 전달한다. 피드백에 입력 스냅샷과 모델 식별자를 보관하되 공개 폴링 결과에는 포함하지 않는다. 제공자 오류 본문과 원문을 로그/실패 응답에 담지 않는다.
 
-왜곡 사전 12종은 V7~V9로 반영됐다. OpenAI HTTP 어댑터는 [LLM 설정](llm-client.md)을 따른다. 실제 JWT/User/Before 연결, 운영 모델·쿼터 설정 및 실제 OpenAI 응답 검증은 남아 있다. `mindlog.ai.dispatch-enabled=false`는 테스트에서 수동 실행과 스케줄러의 경합을 방지한다.
+왜곡 사전 12종은 V7~V9로 반영됐다. 현재 선택한 Gemini HTTP 어댑터와 키·모델 입력은 [LLM 설정](llm-client.md)을 따른다. 실제 JWT/User/Before 포트는 페이즈 4에서 연결했다. 운영 쿼터 설정 및 실제 Gemini 응답 검증은 남아 있다. `mindlog.ai.dispatch-enabled=false`는 테스트에서 수동 실행과 스케줄러의 경합을 방지한다.

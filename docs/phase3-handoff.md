@@ -2,6 +2,8 @@
 
 개발계획의 페이즈 3 범위다. OpenAI를 먼저 연결하되 제공자 교체는 `LlmTransport`와 설정 빈으로 한정했다. 사용법·실제 호출 검증 명령은 [LLM 연결](llm-client.md)에 있다. 리포트 HTTP API와 알림·푸시 및 실제 인증·Before 연결은 [페이즈 4 인계](phase4-handoff.md)에 이어서 기록한다.
 
+후속 설정에서 Google AI Studio의 `gemini-3.5-flash-lite`를 선택했고 Gemini 어댑터를 추가했다. 아래는 페이즈 3 당시의 구현·검증 기록이며, 현재 키 입력과 제공자 선택은 [LLM 연결](llm-client.md)을 따른다.
+
 기준: [개발계획](https://app.notion.com/p/e5367858ace1839b839101befb91d69e), [기능명세서](https://app.notion.com/p/f3067858ace1826ea48781fb048bf958), [API 명세서](https://app.notion.com/p/dec67858ace182a3b3d301a6cda55f54).
 
 ## 홈·마이페이지에서 호출할 함수

@@ -41,4 +41,7 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// A developer's .env must not enable live calls throughout the regular test suite.
+	// Provider tests and the explicitly enabled live smoke test select their provider themselves.
+	environment 'LLM_PROVIDER', 'none'
 }

@@ -31,6 +31,13 @@ $env:MINDLOG_AUTH_MASTER_KEY = [Convert]::ToBase64String($keyBytes)
 기존 테이블에 Flyway 이력이 없으면 자동 baseline 없이 시작을 중단합니다.
 기존 DB를 삭제하지 말고 [초기 스키마와 적용 정책](docs/database.md)을 확인하세요.
 
+## Gemini 연결
+
+저장소 루트의 `.env.example`을 `.env`로 복사하고 Google AI Studio의 키를 `GEMINI_API_KEY`에 입력합니다.
+예시에는 `LLM_PROVIDER=gemini`, `LLM_MODEL=gemini-3.5-flash-lite`가 설정되어 있습니다.
+기존 `.env`가 있으면 덮어쓰지 말고 필요한 항목만 추가합니다. 실제 `.env`는 Git에서 제외되며 앱 실행 시 읽습니다.
+배포 서버는 같은 이름의 환경 변수/Secret을 설정합니다. [설정과 실제 호출 1회 확인](docs/llm-client.md)을 참고하세요.
+
 ## 테스트
 
 DB 연결이 필요한 애플리케이션 기동 테스트를 포함한 전체 테스트:

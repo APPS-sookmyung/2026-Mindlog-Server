@@ -1,4 +1,7 @@
 HELP.md
+.env
+.env.*
+!.env.example
 .gradle
 .gradle-local-run/
 build/

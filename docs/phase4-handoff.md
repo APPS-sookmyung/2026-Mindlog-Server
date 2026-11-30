@@ -98,7 +98,7 @@
 | `FCM_PROJECT_ID` | Firebase 프로젝트 ID |
 | `GOOGLE_APPLICATION_CREDENTIALS` | 런타임에 주입한 서비스 계정 파일 경로 또는 환경의 Application Default Credentials 사용. 저장소에 키 파일을 넣지 않음 |
 | `SENTRY_DSN` | 미설정이면 운영 실패 메타데이터만 서버 로그에 남음. 설정하면 Sentry에도 전송 |
-| `LLM_PROVIDER`, `OPENAI_API_KEY`, `LLM_MODEL` | OpenAI 사용 시 provider=openai와 실제 키·모델 필요. 기존 LlmClient 포트를 사용하므로 다른 제공자로 교체 가능 |
+| `LLM_PROVIDER`, `GEMINI_API_KEY`, `LLM_MODEL` | 현재 선택은 `gemini` + `gemini-3.5-flash-lite`. Google AI Studio 키를 `.env` 또는 서버 비밀 설정에 입력. 기존 OpenAI도 선택 가능. [LLM 설정·실제 1회 호출](llm-client.md) 참고 |
 | `LLM_MAX_REQUESTS_PER_HOUR` | 기본 0(차단). 리포트 문구도 사용자별 한도를 예약하므로 실제 사용에 맞게 설정 |
 
 리포트 AI에는 서버가 계산한 평균·건수·상황 이름만 보낸다. 원문·이메일·토큰은 보내지 않는다. 배치·푸시 오류는 userId·작업 종류·날짜·고정 사유 코드만 Sentry에 보내며 원본 예외, SQL 바인딩, 원문을 전송하지 않는다.
@@ -132,4 +132,4 @@ Java 21 / Gradle 9.7.1. Docker가 없는 실행 환경이므로 테스트 소스
 - V1~V14 빈 DB, main V10→V14, 기존 V5→최신 경로 및 기존 마이그레이션 checksum 보존 검증.
 - 원본 저장소의 `compileTestJava bootJar` 통과. 이후 최근 기록의 DRAFT 상태를 최종 API와 맞춘 변경은 `ReportReadModelsTest` 전체 재실행으로 확인했다.
 
-남은 실연동: Docker에서 저장소 그대로 `./gradlew test`, 실제 OpenAI 키·모델 호출, 실제 Firebase 프로젝트·기기 수신, 운영 Sentry 확인. 이 환경에는 해당 비밀 설정과 기기 토큰이 없어 실행하지 않았다. PR은 실연동 확인 전 draft로 둔다.
+남은 실연동: Docker에서 저장소 그대로 `./gradlew test`, 실제 Gemini 키·모델 호출, 실제 Firebase 프로젝트·기기 수신, 운영 Sentry 확인. 이 환경에는 해당 비밀 설정과 기기 토큰이 없어 실행하지 않았다. PR은 실연동 확인 전 draft로 둔다.
