@@ -11,6 +11,8 @@ public class OnboardingConfig implements WebMvcConfigurer {
     @Override public void addInterceptors(InterceptorRegistry registry){
         registry.addInterceptor(interceptor).addPathPatterns(
                 "/api/before-logs","/api/before-logs/**","/api/before-drafts","/api/before-drafts/**",
-                "/api/after-logs","/api/after-logs/**");
+                "/api/after-logs","/api/after-logs/**", "/api/reports/**", "/api/home",
+                "/api/notifications", "/api/notifications/active", "/api/notifications/unread-status",
+                "/api/notifications/*/exposures", "/api/notifications/*/dismissal");
     }
 }

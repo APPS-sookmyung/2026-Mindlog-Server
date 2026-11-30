@@ -8,7 +8,9 @@ spring:
     password: ${DB_PASSWORD}
     driver-class-name: org.postgresql.Driver
   config:
-    import: classpath:application-db.yml
+    import:
+      - classpath:application-db.yml
+      - optional:file:./.env[.properties]
   jpa:
     open-in-view: false
 
@@ -21,3 +23,33 @@ jobrunr:
     worker-count: ${JOBRUNR_WORKER_COUNT:8}
   dashboard:
     enabled: false
+
+mindlog:
+  phase4:
+    scheduling-enabled: ${PHASE4_JOBS_ENABLED:false}
+  push:
+    enabled: ${FCM_ENABLED:false}
+    project-id: ${FCM_PROJECT_ID:}
+  operations:
+    sentry-dsn: ${SENTRY_DSN:}
+  ai:
+    provider: ${LLM_PROVIDER:none}
+    max-requests-per-hour: ${LLM_MAX_REQUESTS_PER_HOUR:0}
+    gemini:
+      api-key: ${GEMINI_API_KEY:}
+      model: ${LLM_MODEL:}
+      base-url: ${GEMINI_BASE_URL:https://generativelanguage.googleapis.com/v1beta/}
+      timeout: ${LLM_TIMEOUT:90s}
+      connect-timeout: ${LLM_CONNECT_TIMEOUT:10s}
+      max-output-tokens: ${LLM_MAX_OUTPUT_TOKENS:4096}
+      max-response-bytes: ${LLM_MAX_RESPONSE_BYTES:1000000}
+    openai:
+      api-key: ${OPENAI_API_KEY:}
+      model: ${LLM_MODEL:}
+      base-url: ${OPENAI_BASE_URL:https://api.openai.com/v1/}
+      timeout: ${LLM_TIMEOUT:90s}
+      connect-timeout: ${LLM_CONNECT_TIMEOUT:10s}
+      max-output-tokens: ${LLM_MAX_OUTPUT_TOKENS:4096}
+      max-response-bytes: ${LLM_MAX_RESPONSE_BYTES:1000000}
+  security:
+    master-key: ${MINDLOG_AUTH_MASTER_KEY:}

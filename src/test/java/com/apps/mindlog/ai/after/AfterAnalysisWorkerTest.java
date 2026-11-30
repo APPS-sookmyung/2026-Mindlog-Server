@@ -17,7 +17,7 @@ import static org.assertj.core.api.Assertions.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
-@SpringBootTest(properties={"mindlog.ai.max-requests-per-hour=20","mindlog.ai.dispatch-enabled=false"})
+@SpringBootTest(properties={"mindlog.security.master-key=AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=", "mindlog.ai.max-requests-per-hour=20","mindlog.ai.dispatch-enabled=false"})
 @AutoConfigureMockMvc @WithMockUser(username="900") @Import({AfterTestAdapters.class,WorkerTestClient.class})
 class AfterAnalysisWorkerTest {
     @Autowired JdbcTemplate jdbc; @Autowired MockMvc mvc; @Autowired JsonMapper json;
@@ -34,7 +34,7 @@ class AfterAnalysisWorkerTest {
                 .andExpect(status().isAccepted()).andReturn().getResponse().getContentAsString();
         return UUID.fromString(json.readTree(body).get("jobId").asText());
     }
-    AnalysisResult normal(){return new AnalysisResult("상황을 돌아봐요",0,List.of(),List.of(new AnalysisResult.Card("돌아보기",null,"돌아보기","실제로 일어난 일을 살펴봐요")));}
+    AnalysisResult normal(){return new AnalysisResult("상황을 돌아봐요",0,List.of(),List.of(new AnalysisResult.Card("회복력",null,"돌아보기","실제로 일어난 일을 살펴봐요")));}
     @Test void completesOnceWithProvenanceAndGeneralCardUsingSeededCatalog()throws Exception{
         client.answer=r->{assertThat(r.inputJson()).contains("allowedDistortions","마음 읽기","파국화","모두 나를");return normal();};
         var id=start();executor.run(id);executor.run(id);
