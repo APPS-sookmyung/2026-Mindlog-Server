@@ -1,6 +1,8 @@
 package com.apps.mindlog.home;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.patch;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -112,6 +114,47 @@ class HomeApiTest {
                 .andExpect(jsonPath("$.weeklySummary.dailyBars[0].date").value("2026-11-23"))
                 .andExpect(jsonPath("$.weeklySummary.dailyBars[0].averageActualScore").value(40.0))
                 .andExpect(jsonPath("$.weeklySummary.dailyBars[0].recordCount").value(1));
+    }
+
+    @Test
+    void changingWeekStartDayUpdatesHomeAndWeeklyReportWithoutChangingProfileOrOnboarding() throws Exception {
+        var profileBefore = jdbc.queryForMap(
+                "SELECT current_emotion_code, baseline_discomfort_score FROM users WHERE id=8801");
+
+        mvc.perform(patch("/api/users/me/settings").headers(authHeaders())
+                        .contentType("application/json").content("{\"weeklyReportStartDay\":\"sun\"}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.weeklyReportStartDay").value("sun"));
+
+        mvc.perform(get("/api/home").headers(authHeaders()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.weeklySummary.weekStartDay").value("sun"))
+                .andExpect(jsonPath("$.weeklySummary.periodStart").value("2026-11-22"));
+        mvc.perform(get("/api/reports/weekly-summary").headers(authHeaders()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.weekStartDay").value("sun"))
+                .andExpect(jsonPath("$.periodStart").value("2026-11-22"));
+
+        assertThat(jdbc.queryForObject("SELECT weekly_report_start_day FROM users WHERE id=8801", String.class))
+                .isEqualTo("sun");
+        assertThat(jdbc.queryForMap("SELECT current_emotion_code, baseline_discomfort_score FROM users WHERE id=8801"))
+                .containsExactlyInAnyOrderEntriesOf(profileBefore);
+    }
+
+    @Test
+    void settingsRejectValuesOutsideSunAndMonAndAcceptAnOmittedOptionalField() throws Exception {
+        for (String body : new String[]{"{\"weeklyReportStartDay\":\"tue\"}",
+                "{\"weeklyReportStartDay\":\"MON\"}", "{\"weeklyReportStartDay\":null}",
+                "{\"weeklyReportStartDay\":1}"}) {
+            mvc.perform(patch("/api/users/me/settings").headers(authHeaders())
+                            .contentType("application/json").content(body))
+                    .andExpect(status().isBadRequest())
+                    .andExpect(jsonPath("$.type").value("https://api.mindlog.com/problems/validation-error"));
+        }
+        mvc.perform(patch("/api/users/me/settings").headers(authHeaders())
+                        .contentType("application/json").content("{}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.weeklyReportStartDay").value("mon"));
     }
 
     @Test

@@ -9,6 +9,7 @@ import com.apps.mindlog.reference.entity.EmotionCharacter;
 import com.apps.mindlog.reference.entity.SituationType;
 import com.apps.mindlog.reference.service.ReferenceValidator;
 import com.apps.mindlog.user.dto.OnboardingRequest;
+import com.apps.mindlog.user.dto.OnboardingSelectionUpdateRequest;
 import com.apps.mindlog.user.dto.OnboardingResponse;
 import com.apps.mindlog.user.entity.User;
 import com.apps.mindlog.user.repository.UserRepository;
@@ -16,6 +17,8 @@ import java.time.Clock;
 import java.time.Instant;
 import java.time.OffsetDateTime;
 import java.util.List;
+import java.util.Set;
+import java.util.stream.Collectors;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -57,6 +60,54 @@ public class OnboardingService {
                 jdbc.update("insert into user_onboarding_symptoms(user_id,body_symptom_id,created_at) values (?,?,?)",
                         userId, symptom.getId(), java.sql.Timestamp.from(now));
             user.completeOnboarding(emotion.getCode(), request.baselineDiscomfortScore(), now);
+        }
+        return response(user);
+    }
+
+    @Transactional
+    public OnboardingResponse updateSelections(OnboardingSelectionUpdateRequest request) {
+        long userId = accounts.current().id();
+        User user = users.findForOnboardingUpdate(userId)
+                .orElseThrow(() -> new ApiException(ErrorType.INVALID_TOKEN));
+        if (!user.isOnboardingCompleted() || request == null
+                || (request.situationTypeIds() == null && request.bodySymptomIds() == null)
+                || (request.situationTypeIds() != null && request.situationTypeIds().isEmpty())
+                || (request.bodySymptomIds() != null && request.bodySymptomIds().isEmpty()))
+            throw new ApiException(ErrorType.VALIDATION_ERROR, "Invalid onboarding selection fields");
+
+        List<SituationType> situations = request.situationTypeIds() == null ? List.of()
+                : references.requireSituations(request.situationTypeIds(), ReferenceValidator.SituationContext.ONBOARDING);
+        List<BodySymptom> symptoms = request.bodySymptomIds() == null ? List.of()
+                : references.requireSymptoms(request.bodySymptomIds(), ReferenceValidator.SymptomContext.ONBOARDING);
+
+        boolean updateSituations = request.situationTypeIds() != null;
+        boolean updateSymptoms = request.bodySymptomIds() != null;
+        if (updateSituations) {
+            Set<Long> currentIds = jdbc.queryForList(
+                    "select situation_type_id from user_onboarding_situations where user_id=?", Long.class, userId)
+                    .stream().collect(Collectors.toSet());
+            updateSituations = !currentIds.equals(situations.stream().map(SituationType::getId).collect(Collectors.toSet()));
+        }
+        if (updateSymptoms) {
+            Set<Long> currentIds = jdbc.queryForList(
+                    "select body_symptom_id from user_onboarding_symptoms where user_id=?", Long.class, userId)
+                    .stream().collect(Collectors.toSet());
+            updateSymptoms = !currentIds.equals(symptoms.stream().map(BodySymptom::getId).collect(Collectors.toSet()));
+        }
+        if (!updateSituations && !updateSymptoms) return response(user);
+
+        Instant now = Instant.now(clock);
+        if (updateSituations) {
+            jdbc.update("delete from user_onboarding_situations where user_id=?", userId);
+            for (SituationType situation : situations)
+                jdbc.update("insert into user_onboarding_situations(user_id,situation_type_id,created_at) values (?,?,?)",
+                        userId, situation.getId(), java.sql.Timestamp.from(now));
+        }
+        if (updateSymptoms) {
+            jdbc.update("delete from user_onboarding_symptoms where user_id=?", userId);
+            for (BodySymptom symptom : symptoms)
+                jdbc.update("insert into user_onboarding_symptoms(user_id,body_symptom_id,created_at) values (?,?,?)",
+                        userId, symptom.getId(), java.sql.Timestamp.from(now));
         }
         return response(user);
     }

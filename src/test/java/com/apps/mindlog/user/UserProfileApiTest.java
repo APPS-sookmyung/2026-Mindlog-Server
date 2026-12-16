@@ -187,6 +187,49 @@ class UserProfileApiTest {
                 .andExpect(status().isUnauthorized());
     }
 
+    @Test
+    void patchOnboardingChangesOnlySavedSelectionsAndKeepsPastRecords() throws Exception {
+        jdbc.update("INSERT INTO situation_types(id,name,display_order,active,onboarding_selectable,before_selectable,created_at,updated_at) VALUES " +
+                "(1,'ReeditSituationOne',1,true,true,true,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(2,'ReeditSituationTwo',2,true,true,true,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) " +
+                "ON CONFLICT(id) DO UPDATE SET active=true,onboarding_selectable=true,before_selectable=true,name=excluded.name");
+        jdbc.update("INSERT INTO body_symptoms(id,name,description,symptom_type,display_order,active,onboarding_selectable,after_selectable,created_at,updated_at) VALUES " +
+                "(1,'ReeditSymptomOne','', 'physical',1,true,true,false,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP),(2,'ReeditSymptomTwo','', 'behavioral',2,true,true,false,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP) " +
+                "ON CONFLICT(id) DO UPDATE SET active=true,onboarding_selectable=true,name=excluded.name");
+        jdbc.update("INSERT INTO user_onboarding_situations(user_id,situation_type_id,created_at) VALUES (?,1,CURRENT_TIMESTAMP)", userId);
+        jdbc.update("INSERT INTO user_onboarding_symptoms(user_id,body_symptom_id,created_at) VALUES (?,1,CURRENT_TIMESTAMP)", userId);
+        jdbc.update("INSERT INTO before_logs(user_id,situation_type_id,scheduled_at,expected_score,worst_scenario,created_at,updated_at) " +
+                "VALUES (?,1,CURRENT_DATE,50,'original',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)", userId);
+        String access = tokens.issue(userId, Instant.now());
+        String completedAt = jdbc.queryForObject("SELECT onboarding_completed_at::text FROM users WHERE id=?", String.class, userId);
+
+        mvc.perform(patch("/api/users/me/onboarding").header("X-API-Version", "1").header("Authorization", "Bearer " + access)
+                        .contentType("application/json").content("{\"situationTypeIds\":[2]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.currentEmotionCode").value("sadness"))
+                .andExpect(jsonPath("$.baselineDiscomfortScore").value(60))
+                .andExpect(jsonPath("$.situationTypes[0].id").value(2))
+                .andExpect(jsonPath("$.bodySymptoms[0].id").value(1));
+
+        mvc.perform(patch("/api/users/me/onboarding").header("X-API-Version", "1").header("Authorization", "Bearer " + access)
+                        .contentType("application/json").content("{\"bodySymptomIds\":[2]}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.situationTypes[0].id").value(2))
+                .andExpect(jsonPath("$.bodySymptoms[0].id").value(2));
+
+        assertThat(jdbc.queryForObject("SELECT current_emotion_code FROM users WHERE id=?", String.class, userId)).isEqualTo("sadness");
+        assertThat(jdbc.queryForObject("SELECT baseline_discomfort_score FROM users WHERE id=?", Integer.class, userId)).isEqualTo(60);
+        assertThat(jdbc.queryForObject("SELECT onboarding_completed_at::text FROM users WHERE id=?", String.class, userId)).isEqualTo(completedAt);
+        assertThat(jdbc.queryForObject("SELECT situation_type_id FROM user_onboarding_situations WHERE user_id=?", Long.class, userId)).isEqualTo(2L);
+        assertThat(jdbc.queryForObject("SELECT body_symptom_id FROM user_onboarding_symptoms WHERE user_id=?", Long.class, userId)).isEqualTo(2L);
+        assertThat(jdbc.queryForObject("SELECT situation_type_id FROM before_logs WHERE user_id=?", Long.class, userId)).isEqualTo(1L);
+
+        mvc.perform(patch("/api/users/me/onboarding").header("X-API-Version", "1").header("Authorization", "Bearer " + access)
+                        .contentType("application/json").content("{\"situationTypeIds\":[999],\"bodySymptomIds\":[1]}"))
+                .andExpect(status().isBadRequest());
+        assertThat(jdbc.queryForObject("SELECT situation_type_id FROM user_onboarding_situations WHERE user_id=?", Long.class, userId)).isEqualTo(2L);
+        assertThat(jdbc.queryForObject("SELECT body_symptom_id FROM user_onboarding_symptoms WHERE user_id=?", Long.class, userId)).isEqualTo(2L);
+    }
+
     @TestConfiguration(proxyBeanMethods = false)
     static class Database {
         @Bean @ServiceConnection PostgreSQLContainer postgres() { return new PostgreSQLContainer("postgres:16-alpine"); }

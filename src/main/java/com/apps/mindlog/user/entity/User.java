@@ -90,6 +90,10 @@ public class User {
         this.nickname = nickname;
         this.representativeCharacter = representativeCharacter;
     }
+    public void updateWeeklyReportStartDay(String weeklyReportStartDay, Instant updatedAt) {
+        this.weeklyReportStartDay = weeklyReportStartDay;
+        this.updatedAt = updatedAt;
+    }
     public void completeOnboarding(String emotionCode, int discomfortScore, Instant completedAt) {
         this.currentEmotionCode = emotionCode;
         this.baselineDiscomfortScore = discomfortScore;
