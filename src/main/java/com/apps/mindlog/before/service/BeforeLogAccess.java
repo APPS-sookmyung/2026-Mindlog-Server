@@ -23,4 +23,6 @@ public class BeforeLogAccess {
         if (access == null) throw new ApiException(ErrorType.INTERNAL_ERROR);
         return access.lock(userId);
     }
+
+    public boolean available() { return accounts.getIfAvailable() != null; }
 }

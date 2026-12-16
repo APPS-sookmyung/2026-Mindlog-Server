@@ -18,5 +18,8 @@ public record BeforeLogDetailResponse(
         OffsetDateTime createdAt,
         OffsetDateTime updatedAt) {
 
-    public record Rebuttal(String feedbackContent) { }
+    public record Rebuttal(String feedbackContent, String similarRecordsComment,
+                           java.util.List<SimilarRecord> similarRecords) { }
+    public record SimilarRecord(Long beforeLogId, LocalDate scheduledAt, String situationTypeName,
+                                Integer expectedScore, Integer actualScore) { }
 }

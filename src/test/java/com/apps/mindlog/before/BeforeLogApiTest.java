@@ -41,8 +41,8 @@ class BeforeLogApiTest {
                 INSERT INTO ai_jobs(id,user_id,before_log_id,after_log_id,kind,status,request_key,input_version,
                     data_generation,input_snapshot,result,retryable,completed_at,expires_at,created_at,updated_at)
                 VALUES(?,801,NULL,NULL,'before_rebuttal','COMPLETED',?,1,0,
-                    '{"situationTypeId":1,"scheduledAt":"%s","expectedScore":80,"worstScenario":"발표를 망칠 것 같다.","title":null,"description":null}'::jsonb,
-                    '{"feedbackContent":"예상보다 괜찮을 수 있어요.","similarRecords":[],"similarRecordsComment":null}'::jsonb,
+                    '{"situationTypeId":1,"scheduledAt":"%s","expectedScore":80,"worstScenario":"발표를 망칠 것 같다."}'::jsonb,
+                    '{"feedbackContent":"예상보다 괜찮을 수 있어요.","similarRecordIds":[],"similarRecordsComment":null}'::jsonb,
                     false,CURRENT_TIMESTAMP,CURRENT_TIMESTAMP + INTERVAL '30 minutes',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
                 """.formatted(LocalDate.now().plusDays(1)), UUID.fromString("10000000-0000-0000-0000-000000000801"),
                 UUID.fromString("10000000-0000-0000-0000-000000000802"));
@@ -54,7 +54,7 @@ class BeforeLogApiTest {
                         .contentType("application/json")
                         .content("""
                                 {"situationTypeId":1,"scheduledAt":"%s","expectedScore":80,
-                                 "worstScenario":" 발표를 망칠 것 같다. ","title":null,"description":null,
+                                 "worstScenario":" 발표를 망칠 것 같다. ",
                                  "rebuttalJobId":"10000000-0000-0000-0000-000000000801","inputVersion":1}
                                 """.formatted(LocalDate.now().plusDays(1))))
                 .andExpect(status().isCreated())
@@ -65,8 +65,8 @@ class BeforeLogApiTest {
                 .andExpect(jsonPath("$.scheduledAt").value(LocalDate.now().plusDays(1).toString()))
                 .andExpect(jsonPath("$.expectedScore").value(80))
                 .andExpect(jsonPath("$.worstScenario").value("발표를 망칠 것 같다."))
-                .andExpect(jsonPath("$.title").value("발표"))
-                .andExpect(jsonPath("$.description").value(nullValue()))
+                .andExpect(jsonPath("$.title").doesNotExist())
+                .andExpect(jsonPath("$.description").doesNotExist())
                 .andExpect(jsonPath("$.hasAfter").value(false))
                 .andExpect(jsonPath("$.afterLogId").value(nullValue()))
                 .andExpect(jsonPath("$.createdAt").isNotEmpty());
@@ -80,7 +80,7 @@ class BeforeLogApiTest {
                         .contentType("application/json")
                         .content("""
                                 {"situationTypeId":1,"scheduledAt":"%s","expectedScore":80,
-                                 "worstScenario":" 발표를 망칠 것 같다. ","title":null,"description":null,
+                                 "worstScenario":" 발표를 망칠 것 같다. ",
                                  "rebuttalJobId":"10000000-0000-0000-0000-000000000801","inputVersion":1}
                                 """.formatted(LocalDate.now().plusDays(1))))
                 .andExpect(status().isCreated())

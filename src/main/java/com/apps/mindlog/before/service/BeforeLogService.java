@@ -6,6 +6,7 @@ import com.apps.mindlog.before.dto.response.BeforeLogDetailResponse;
 import com.apps.mindlog.before.dto.response.BeforeLogListResponse;
 import com.apps.mindlog.before.entity.BeforeLog;
 import com.apps.mindlog.before.repository.BeforeLogRepository;
+import com.apps.mindlog.before.repository.BeforeSimilarRecordQuery;
 import com.apps.mindlog.ai.job.JobKind;
 import com.apps.mindlog.ai.job.JobStatus;
 import com.apps.mindlog.ai.job.JobStore;
@@ -36,6 +37,7 @@ import tools.jackson.databind.ObjectMapper;
 @Service
 public class BeforeLogService {
     private final BeforeLogRepository logs;
+    private final BeforeSimilarRecordQuery similarRecordQuery;
     private final AfterLogRepository afterLogs;
     private final ReferenceValidator references;
     private final BeforeLogAccess access;
@@ -45,10 +47,12 @@ public class BeforeLogService {
     private final IdempotencyService idempotency;
     private final ObjectMapper json;
 
-    public BeforeLogService(BeforeLogRepository logs, AfterLogRepository afterLogs, ReferenceValidator references,
+    public BeforeLogService(BeforeLogRepository logs, BeforeSimilarRecordQuery similarRecordQuery,
+            AfterLogRepository afterLogs, ReferenceValidator references,
             BeforeLogAccess access, EntityManager entityManager, Clock clock, JobStore jobs,
             IdempotencyService idempotency, ObjectMapper json) {
-        this.logs = logs; this.afterLogs = afterLogs; this.references = references; this.access = access;
+        this.logs = logs; this.similarRecordQuery = similarRecordQuery; this.afterLogs = afterLogs;
+        this.references = references; this.access = access;
         this.entityManager = entityManager; this.clock = clock;
         this.jobs = jobs; this.idempotency = idempotency; this.json = json;
     }
@@ -78,14 +82,17 @@ public class BeforeLogService {
         BeforeLog log = logs.findByIdAndUser_Id(beforeLogId, account.id())
                 .orElseThrow(() -> new ApiException(ErrorType.RESOURCE_NOT_FOUND));
         java.util.List<?> feedbackRows = entityManager.createNativeQuery("""
-                        select feedback_content
+                        select feedback_content, similar_records_comment
                         from bf_ai_feedbacks
                         where before_log_id = ?1
                         """)
                 .setParameter(1, beforeLogId)
                 .getResultList();
-        String feedbackContent = feedbackRows.isEmpty() ? null : (String) feedbackRows.getFirst();
-        var rebuttal = feedbackContent == null ? null : new BeforeLogDetailResponse.Rebuttal(feedbackContent);
+        Object[] feedbackRow = feedbackRows.isEmpty() ? null : (Object[]) feedbackRows.getFirst();
+        String feedbackContent = feedbackRow == null ? null : (String) feedbackRow[0];
+        String similarComment = feedbackRow == null ? null : (String) feedbackRow[1];
+        var rebuttal = feedbackContent == null ? null : new BeforeLogDetailResponse.Rebuttal(feedbackContent,
+                similarComment, similarRecordQuery.findStoredFinalized(account.id(), beforeLogId));
         var after = afterLogs.findByBeforeLogId(beforeLogId).orElse(null);
         boolean hasAfter = after != null && after.getRecordStatus() == com.apps.mindlog.after.entity.RecordStatus.FINALIZED;
         Long afterLogId = after == null ? null : after.getId();
@@ -134,28 +141,35 @@ public class BeforeLogService {
             com.apps.mindlog.global.security.AccountAccess.Account account) {
         requireOnboarded(account);
         LocalDate today = LocalDate.now(clock.withZone(TimeConfig.SEOUL));
-        if (request.scheduledAt().isBefore(today)) throw new ApiException(ErrorType.VALIDATION_ERROR);
+        if (request.scheduledAt() != null && request.scheduledAt().isBefore(today))
+            throw new ApiException(ErrorType.VALIDATION_ERROR);
         var situation = references.requireSituation(request.situationTypeId(), ReferenceValidator.SituationContext.BEFORE);
-        var job = jobs.find(request.rebuttalJobId()).filter(value -> value.userId() == account.id()
+        var job = jobs.lock(request.rebuttalJobId()).filter(value -> value.userId() == account.id()
                 && value.dataGeneration() == account.dataGeneration() && value.kind() == JobKind.BEFORE_REBUTTAL
                 && value.status() == JobStatus.COMPLETED && !value.expired(clock.instant()))
                 .orElseThrow(() -> new ApiException(ErrorType.ANALYSIS_NOT_READY));
         if (job.inputVersion() != request.inputVersion()) throw new ApiException(ErrorType.STALE_INPUT_VERSION);
         var input = json.readTree(job.inputSnapshot());
+        LocalDate scheduledAt = input == null ? null : LocalDate.parse(input.path("scheduledAt").asText(""));
         if (input == null || input.path("situationTypeId").asLong(-1) != request.situationTypeId()
-                || !request.scheduledAt().toString().equals(input.path("scheduledAt").asText())
+                || (request.scheduledAt() != null && !request.scheduledAt().equals(scheduledAt))
                 || input.path("expectedScore").asInt(-1) != request.expectedScore()
                 || !request.worstScenario().strip().equals(input.path("worstScenario").asText())) {
             throw new ApiException(ErrorType.STALE_INPUT_VERSION);
         }
+        if (scheduledAt == null || scheduledAt.isBefore(today)) throw new ApiException(ErrorType.VALIDATION_ERROR);
         var feedback = job.result() == null ? null : json.readTree(job.result());
         String feedbackContent = feedback == null ? null : feedback.path("feedbackContent").asString(null);
         if (feedbackContent == null || feedbackContent.isBlank()) {
             throw new ApiException(ErrorType.ANALYSIS_NOT_READY);
         }
+        var similarRecordIds = feedback.path("similarRecordIds");
+        if (!similarRecordIds.isArray() || similarRecordIds.size() > 5)
+            throw new ApiException(ErrorType.ANALYSIS_NOT_READY);
+        String similarRecordIdsJson = json.writeValueAsString(similarRecordIds);
         User user = entityManager.getReference(User.class, account.id());
-        BeforeLog saved = logs.saveAndFlush(BeforeLog.create(user, situation, request.scheduledAt(),
-                request.expectedScore(), request.worstScenario().strip(), request.title(), request.description()));
+        BeforeLog saved = logs.saveAndFlush(BeforeLog.create(user, situation, scheduledAt,
+                request.expectedScore(), request.worstScenario().strip(), null, null));
         entityManager.createNativeQuery("""
                 insert into bf_ai_feedbacks(before_log_id, feedback_content, similar_records_comment,
                     similar_record_ids, model_version, created_at, updated_at)
@@ -163,13 +177,14 @@ public class BeforeLogService {
                 """)
                 .setParameter(1, saved.getId())
                 .setParameter(2, feedbackContent)
-                .setParameter(3, feedback.path("similarRecordsComment").isNull()
+                .setParameter(3, feedback.path("similarRecordsComment").isMissingNode()
+                        || feedback.path("similarRecordsComment").isNull()
                         ? null : feedback.path("similarRecordsComment").asString())
-                .setParameter(4, null)
-                .setParameter(5, "before-rebuttal-v1")
+                .setParameter(4, similarRecordIdsJson)
+                .setParameter(5, feedback.path("modelVersion").asString("before-rebuttal-v1"))
                 .executeUpdate();
         BeforeCreatedResponse body = new BeforeCreatedResponse(saved.getId(), situation.getId(), situation.getName(), saved.getScheduledAt(),
-                saved.getExpectedScore(), saved.getWorstScenario(), saved.getTitle(), saved.getDescription(), false, null,
+                saved.getExpectedScore(), saved.getWorstScenario(), false, null,
                 saved.getCreatedAt().atZone(TimeConfig.SEOUL).toOffsetDateTime());
         String serialized = json.writeValueAsString(body);
         return new IdempotencyRecord(201, serialized, Map.of("Content-Type", "application/json",
