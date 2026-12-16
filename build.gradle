@@ -27,6 +27,8 @@ dependencies {
 	implementation 'org.springdoc:springdoc-openapi-starter-webmvc-ui:3.1.0'
 	runtimeOnly 'org.flywaydb:flyway-database-postgresql'
 	implementation 'org.postgresql:postgresql'
+	implementation 'com.google.firebase:firebase-admin:9.12.0'
+	implementation 'io.sentry:sentry:8.50.0'
 	testImplementation 'org.springframework.boot:spring-boot-starter-data-jpa-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-security-test'
 	testImplementation 'org.springframework.boot:spring-boot-starter-validation-test'
@@ -39,4 +41,7 @@ dependencies {
 
 tasks.named('test') {
 	useJUnitPlatform()
+	// A developer's .env must not enable live calls throughout the regular test suite.
+	// Provider tests and the explicitly enabled live smoke test select their provider themselves.
+	environment 'LLM_PROVIDER', 'none'
 }

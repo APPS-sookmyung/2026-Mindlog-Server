@@ -61,6 +61,22 @@ public class JobStore {
                 Boolean.class,afterId,kind.code()));
     }
 
+    public boolean hasActiveBefore(long userId, long generation, JobKind kind) {
+        if (kind != JobKind.BEFORE_REBUTTAL) throw new IllegalArgumentException("Before job kind required");
+        return Boolean.TRUE.equals(jdbc.queryForObject("""
+                SELECT EXISTS(SELECT 1 FROM ai_jobs WHERE user_id=? AND data_generation=? AND kind=?
+                    AND status IN ('PENDING','PROCESSING'))
+                """, Boolean.class, userId, generation, kind.code()));
+    }
+
+    public long latestBeforeInputVersion(long userId, long generation) {
+        Long latest = jdbc.queryForObject("""
+                SELECT COALESCE(MAX(input_version), 0) FROM ai_jobs
+                WHERE user_id=? AND data_generation=? AND kind=?
+                """, Long.class, userId, generation, JobKind.BEFORE_REBUTTAL.code());
+        return latest == null ? 0 : latest;
+    }
+
     public void invalidateAfter(long afterId,long currentVersion) {
         requireTransaction();
         var now=at(clock.instant());
@@ -73,6 +89,11 @@ public class JobStore {
 
     public Optional<AsyncJob> find(UUID id) {
         return jdbc.query("SELECT * FROM ai_jobs WHERE id=?",JobStore::map,id).stream().findFirst();
+    }
+
+    /** Final save serializes with TTL cleanup and any concurrent job state transition. */
+    public Optional<AsyncJob> lock(UUID id) {
+        return jdbc.query("SELECT * FROM ai_jobs WHERE id=? FOR UPDATE", JobStore::map, id).stream().findFirst();
     }
 
     /** Bounded outbox scan. Re-delivery covers enqueue failure and process crashes. */
