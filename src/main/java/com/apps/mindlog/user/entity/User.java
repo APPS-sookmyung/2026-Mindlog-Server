@@ -86,9 +86,11 @@ public class User {
     public String getLoginProvider() { return loginProvider; }
     public void setLoginProvider(String loginProvider) { this.loginProvider = loginProvider; }
     public void touch(Instant updatedAt) { this.updatedAt = updatedAt; }
-    public void updateProfile(String nickname, EmotionCharacter representativeCharacter) {
+    public void updateProfile(String nickname, EmotionCharacter representativeCharacter, String gender, Integer birthYear) {
         this.nickname = nickname;
         this.representativeCharacter = representativeCharacter;
+        this.gender = gender;
+        this.birthYear = birthYear;
     }
     public void updateWeeklyReportStartDay(String weeklyReportStartDay, Instant updatedAt) {
         this.weeklyReportStartDay = weeklyReportStartDay;

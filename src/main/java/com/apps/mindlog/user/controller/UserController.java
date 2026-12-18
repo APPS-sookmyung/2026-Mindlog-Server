@@ -104,7 +104,8 @@ public class UserController {
 
     @PatchMapping("/profile")
     public UserProfileService.ProfileUpdateResponse updateProfile(@RequestBody JsonNode body) {
-        if (!body.isObject() || (!body.has("nickname") && !body.has("representativeCharacterId")))
+        if (!body.isObject() || (!body.has("nickname") && !body.has("representativeCharacterId")
+                && !body.has("gender") && !body.has("birthYear")))
             throw new com.apps.mindlog.global.error.exception.ApiException(
                     com.apps.mindlog.global.error.ErrorType.VALIDATION_ERROR, "At least one profile field is required");
         if (body.has("nickname") && body.get("nickname").isNull())
@@ -113,12 +114,22 @@ public class UserController {
         if (body.has("representativeCharacterId") && body.get("representativeCharacterId").isNull())
             throw new com.apps.mindlog.global.error.exception.ApiException(
                     com.apps.mindlog.global.error.ErrorType.VALIDATION_ERROR, "representativeCharacterId cannot be null");
+        if ((body.has("gender") && body.get("gender").isNull())
+                || (body.has("birthYear") && body.get("birthYear").isNull()))
+            throw new com.apps.mindlog.global.error.exception.ApiException(
+                    com.apps.mindlog.global.error.ErrorType.VALIDATION_ERROR, "gender and birthYear cannot be null");
         if (body.has("nickname") && !body.get("nickname").isTextual())
             throw new com.apps.mindlog.global.error.exception.ApiException(
                     com.apps.mindlog.global.error.ErrorType.VALIDATION_ERROR, "nickname must be a string");
         if (body.has("representativeCharacterId") && !body.get("representativeCharacterId").canConvertToLong())
             throw new com.apps.mindlog.global.error.exception.ApiException(
                     com.apps.mindlog.global.error.ErrorType.VALIDATION_ERROR, "representativeCharacterId must be an integer");
+        if (body.has("gender") && !body.get("gender").isTextual())
+            throw new com.apps.mindlog.global.error.exception.ApiException(
+                    com.apps.mindlog.global.error.ErrorType.VALIDATION_ERROR, "gender must be a string");
+        if (body.has("birthYear") && (!body.get("birthYear").isIntegralNumber() || !body.get("birthYear").canConvertToInt()))
+            throw new com.apps.mindlog.global.error.exception.ApiException(
+                    com.apps.mindlog.global.error.ErrorType.VALIDATION_ERROR, "birthYear must be an integer");
         UpdateProfileRequest request = objectMapper.treeToValue(body, UpdateProfileRequest.class);
         var violations = validator.validate(request);
         if (!violations.isEmpty())

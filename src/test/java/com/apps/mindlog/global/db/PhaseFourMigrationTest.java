@@ -34,7 +34,7 @@ VALUES(94001,'migration@phase4.test','예선',1,'female',2000,'active',true,true
                         "SELECT version,checksum FROM flyway_schema_history ORDER BY"
                             + " installed_rank");
         var current = Flyway.configure().dataSource(ds).load();
-        assertThat(current.migrate().migrationsExecuted).isEqualTo(4);
+        assertThat(current.migrate().migrationsExecuted).isEqualTo(5);
         current.validate();
         assertThat(current.migrate().migrationsExecuted).isZero();
         assertThat(
@@ -52,6 +52,6 @@ VALUES(94001,'migration@phase4.test','예선',1,'female',2000,'active',true,true
                                 "SELECT version FROM flyway_schema_history WHERE version::int>=11"
                                     + " ORDER BY installed_rank",
                                 String.class))
-                .containsExactly("11", "12", "13", "14");
+                .containsExactly("11", "12", "13", "14", "15");
     }
 }

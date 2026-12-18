@@ -52,6 +52,12 @@ class UserProfileApiTest {
                     TIMESTAMPTZ '2026-11-23 10:00:00+00',0,'active',true,'sun',CURRENT_TIMESTAMP,CURRENT_TIMESTAMP)
                 """);
         userId = jdbc.queryForObject("SELECT id FROM users WHERE email='profile@example.com'", Long.class);
+        jdbc.update("""
+                INSERT INTO user_agreements(user_id,agreement_type,agreement_version,agreed,agreed_at)
+                VALUES (?, 'terms','1.0',true,CURRENT_TIMESTAMP),
+                       (?, 'privacy','1.0',true,CURRENT_TIMESTAMP),
+                       (?, 'sensitive','1.0',true,CURRENT_TIMESTAMP)
+                """, userId, userId, userId);
     }
 
     @Test
@@ -113,7 +119,8 @@ class UserProfileApiTest {
         String access = tokens.issue(userId, Instant.now());
         for (String body : new String[]{"{}", "{\"nickname\":null}", "{\"nickname\":\"   \"}",
                 "{\"nickname\":\"bad\\nname\"}", "{\"nickname\":\"123456789012345678901\"}",
-                "{\"representativeCharacterId\":4}"}) {
+                "{\"representativeCharacterId\":4}", "{\"gender\":\"female\"}",
+                "{\"gender\":\"female\",\"birthYear\":2013}"}) {
             mvc.perform(patch("/api/users/me/profile").header("X-API-Version", "1").header("Authorization", "Bearer " + access)
                             .contentType("application/json").content(body))
                     .andExpect(status().isBadRequest())
@@ -130,6 +137,19 @@ class UserProfileApiTest {
         assertThat(jdbc.queryForObject("SELECT representative_character_id FROM users WHERE id=?", Long.class, userId)).isEqualTo(3L);
         assertThat(jdbc.queryForObject("SELECT current_emotion_code FROM users WHERE id=?", String.class, userId)).isEqualTo("sadness");
         assertThat(result.getResponse().getContentAsString()).contains("updatedAt");
+    }
+
+    @Test
+    void patchSavesRequiredGoogleOnboardingProfileFields() throws Exception {
+        jdbc.update("UPDATE users SET gender=NULL,birth_year=NULL,account_status='onboarding',onboarding_completed=false WHERE id=?", userId);
+        String access = tokens.issue(userId, Instant.now());
+        mvc.perform(patch("/api/users/me/profile").header("X-API-Version", "1")
+                        .header("Authorization", "Bearer " + access).contentType("application/json")
+                        .content("{\"gender\":\"female\",\"birthYear\":2000}"))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.gender").value("female"))
+                .andExpect(jsonPath("$.birthYear").value(2000));
+        assertThat(jdbc.queryForObject("SELECT gender FROM users WHERE id=?", String.class, userId)).isEqualTo("female");
+        assertThat(jdbc.queryForObject("SELECT birth_year FROM users WHERE id=?", Integer.class, userId)).isEqualTo(2000);
     }
 
     @Test

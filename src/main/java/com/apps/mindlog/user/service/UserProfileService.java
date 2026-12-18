@@ -12,6 +12,7 @@ import com.apps.mindlog.user.dto.UserProfileResponse;
 import com.apps.mindlog.user.entity.User;
 import com.apps.mindlog.user.repository.UserRepository;
 import java.time.Clock;
+import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.util.Objects;
 import org.springframework.stereotype.Service;
@@ -50,21 +51,32 @@ public class UserProfileService {
                 : characters.findById(request.representativeCharacterId())
                         .filter(EmotionCharacter::isActive)
                         .orElseThrow(() -> new ApiException(ErrorType.VALIDATION_ERROR, "representativeCharacterId must be active"));
+        if ((request.gender() == null) != (request.birthYear() == null))
+            throw new ApiException(ErrorType.VALIDATION_ERROR, "gender and birthYear must be provided together");
+        String gender = request.gender() == null ? user.getGender() : request.gender();
+        Integer birthYear = request.birthYear() == null ? user.getBirthYear() : request.birthYear();
+        if (birthYear != null) {
+            int currentYear = LocalDate.now(clock.withZone(TimeConfig.SEOUL)).getYear();
+            if (birthYear > currentYear || currentYear - birthYear < 14)
+                throw new ApiException(ErrorType.VALIDATION_ERROR, "birthYear must represent an age of at least 14");
+        }
         if (request.nickname() != null && (VisibleText.length(nickname) < 1 || VisibleText.length(nickname) > 20
                 || nickname.indexOf('\n') >= 0 || nickname.indexOf('\r') >= 0))
             throw new ApiException(ErrorType.VALIDATION_ERROR, "nickname must contain 1 to 20 characters without line breaks");
 
         boolean changed = !Objects.equals(nickname, user.getNickname())
                 || !Objects.equals(character.getId(), user.getRepresentativeCharacter().getId());
+        changed = changed || !Objects.equals(gender, user.getGender()) || !Objects.equals(birthYear, user.getBirthYear());
         if (changed) {
-            user.updateProfile(nickname, character);
+            user.updateProfile(nickname, character, gender, birthYear);
             user.touch(OffsetDateTime.now(clock).toInstant());
         }
         return new ProfileUpdateResponse(user.getNickname(),
                 new UserProfileResponse.CharacterSummary(character.getId(), character.getCode(), character.getName()),
+                user.getGender(), user.getBirthYear(),
                 user.getUpdatedAt().atZone(TimeConfig.SEOUL).toOffsetDateTime());
     }
 
     public record ProfileUpdateResponse(String nickname, UserProfileResponse.CharacterSummary representativeCharacter,
-            OffsetDateTime updatedAt) { }
+            String gender, Integer birthYear, OffsetDateTime updatedAt) { }
 }

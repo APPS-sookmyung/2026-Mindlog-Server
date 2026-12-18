@@ -53,3 +53,4 @@ mindlog:
       max-response-bytes: ${LLM_MAX_RESPONSE_BYTES:1000000}
   security:
     master-key: ${MINDLOG_AUTH_MASTER_KEY:}
+    google-client-id: ${GOOGLE_CLIENT_ID:}

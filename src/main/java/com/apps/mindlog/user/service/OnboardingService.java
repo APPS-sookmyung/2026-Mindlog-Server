@@ -47,6 +47,9 @@ public class OnboardingService {
                 .orElseThrow(() -> new ApiException(ErrorType.INVALID_TOKEN));
         if (!user.isOnboardingCompleted()) {
             validateShape(request);
+            if (user.getGender() == null || user.getBirthYear() == null)
+                throw new ApiException(ErrorType.ONBOARDING_REQUIRED, "Complete the required profile fields first");
+            requireRequiredAgreements(userId);
             EmotionCharacter emotion = references.requireEmotionCode(request.currentEmotionCode());
             List<SituationType> situations = references.requireSituations(request.situationTypeIds(),
                     ReferenceValidator.SituationContext.ONBOARDING);
@@ -131,5 +134,19 @@ public class OnboardingService {
                 || request.situationTypeIds() == null || request.situationTypeIds().isEmpty()
                 || request.bodySymptomIds() == null || request.bodySymptomIds().isEmpty())
             throw new ApiException(ErrorType.VALIDATION_ERROR, "Invalid onboarding fields");
+    }
+
+    private void requireRequiredAgreements(long userId) {
+        Long agreedCount = jdbc.queryForObject("""
+                SELECT count(*) FROM (
+                    SELECT DISTINCT ON (agreement_type) agreement_type, agreed
+                    FROM user_agreements
+                    WHERE user_id=? AND agreement_type IN ('terms','privacy','sensitive')
+                    ORDER BY agreement_type, id DESC
+                ) latest
+                WHERE agreed=true
+                """, Long.class, userId);
+        if (agreedCount == null || agreedCount != 3L)
+            throw new ApiException(ErrorType.ONBOARDING_REQUIRED, "Required agreements must be accepted first");
     }
 }
