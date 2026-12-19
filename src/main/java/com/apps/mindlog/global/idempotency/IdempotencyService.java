@@ -83,10 +83,22 @@ public class IdempotencyService {
 
     /** Called by the account-reset service in its transaction while holding the account lock. */
     public void deleteForUser(long userId) {
+        deleteForUser(userId, null);
+    }
+
+    /**
+     * Reset may retain its idempotent receipt so a repeated key returns the original resetAt.
+     * Other stored responses can contain data removed by the reset and must be discarded.
+     */
+    public void deleteForUser(long userId, String retainedOperation) {
         if (!org.springframework.transaction.support.TransactionSynchronizationManager.isActualTransactionActive()) {
             throw new IllegalStateException("Account reset requires a transaction");
         }
-        jdbc.update("DELETE FROM idempotency_records WHERE user_id=?", userId);
+        if (retainedOperation == null) {
+            jdbc.update("DELETE FROM idempotency_records WHERE user_id=?", userId);
+        } else {
+            jdbc.update("DELETE FROM idempotency_records WHERE user_id=? AND operation<>?", userId, retainedOperation);
+        }
     }
 
     static void validateKey(String key) {
