@@ -28,38 +28,45 @@ public class ReferenceController {
     }
 
     @GetMapping("/situation-types")
+    @SecurityRequirement(name="bearerAuth")
     public ResponseEntity<Catalog<Choice>> situations(@RequestParam(defaultValue="before") String context,
             @RequestParam(defaultValue="false") boolean includeInactive) {
         return cached(queries.situations(context, includeInactive));
     }
 
     @GetMapping("/body-symptoms")
+    @SecurityRequirement(name="bearerAuth")
     public ResponseEntity<Catalog<DescribedChoice>> symptoms(@RequestParam(defaultValue="after") String context,
             @RequestParam(defaultValue="false") boolean includeInactive) {
         return cached(queries.symptoms(context, includeInactive));
     }
 
     @GetMapping("/emotion-characters")
+    @io.swagger.v3.oas.annotations.security.SecurityRequirements
     public ResponseEntity<Catalog<Emotion>> emotions(@RequestParam(defaultValue="false") boolean includeInactive) {
         return cached(queries.emotions(includeInactive));
     }
 
     @GetMapping("/anxiety-patterns")
+    @SecurityRequirement(name="bearerAuth")
     public ResponseEntity<Catalog<DescribedChoice>> patterns(@RequestParam(defaultValue="false") boolean includeInactive) {
         return cached(queries.patterns(includeInactive));
     }
 
     @GetMapping("/distortion-tags")
+    @SecurityRequirement(name="bearerAuth")
     public ResponseEntity<Catalog<DescribedChoice>> distortions(@RequestParam(defaultValue="false") boolean includeInactive) {
         return cached(queries.distortions(includeInactive));
     }
 
     @GetMapping("/distortion-tags/{distortionTagId}")
+    @SecurityRequirement(name="bearerAuth")
     public ResponseEntity<Guide> guide(@PathVariable long distortionTagId) {
         return cached(queries.guide(distortionTagId));
     }
 
     @GetMapping("/positive-solutions")
+    @SecurityRequirement(name="bearerAuth")
     public ResponseEntity<Catalog<Solution>> solutions(@RequestParam(required=false) String category,
             @RequestParam(defaultValue="false") boolean includeInactive) {
         return cached(queries.solutions(category, includeInactive));
