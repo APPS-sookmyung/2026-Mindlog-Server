@@ -32,6 +32,9 @@ public class SessionLifecycleService {
 
     @Transactional
     public RefreshSessionResponse refresh(String refreshToken) {
+        Session hint = readSession("refresh_token_hash=?", false, tokens.refreshTokenHash(refreshToken));
+        if (hint == null) throw new ApiException(ErrorType.INVALID_REFRESH_TOKEN, "Refresh Token is invalid");
+        lockSessionOwner(hint.userId(), ErrorType.INVALID_REFRESH_TOKEN);
         Session session =
                 lockSession("refresh_token_hash=?", tokens.refreshTokenHash(refreshToken));
         Instant now = Instant.now(clock);
@@ -77,6 +80,7 @@ VALUES(?,?,?,?,?) RETURNING id
 
     @Transactional
     public void logout(long userId, long sessionId) {
+        lockSessionOwner(userId, ErrorType.INVALID_TOKEN);
         Instant now = Instant.now(clock);
         Session session = lockSession("id=? AND user_id=?", sessionId, userId);
         if (session == null || session.revokedAt() != null)
@@ -98,6 +102,13 @@ DELETE FROM device_tokens d WHERE d.id IN
                 userId,
                 userId,
                 Timestamp.from(now));
+    }
+
+    private void lockSessionOwner(long userId, ErrorType invalidToken) {
+        String accountStatus = jdbc.query("SELECT account_status FROM users WHERE id=? FOR UPDATE",
+                rs -> rs.next() ? rs.getString(1) : null, userId);
+        if (!"active".equals(accountStatus) && !"onboarding".equals(accountStatus))
+            throw new ApiException(invalidToken);
     }
 
     /** Token first, then session: the same order as transfer, delete and delivery. */

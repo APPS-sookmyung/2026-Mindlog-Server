@@ -7,7 +7,9 @@ import jakarta.servlet.http.HttpServletRequest;
 import jakarta.servlet.http.HttpServletResponse;
 import java.io.IOException;
 import java.net.URI;
+import java.sql.Timestamp;
 import java.time.Clock;
+import java.time.Instant;
 import java.util.List;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ProblemDetail;
@@ -42,8 +44,27 @@ public class AccessTokenAuthenticationFilter extends OncePerRequestFilter {
             write(request, response, ex.expired() ? ErrorType.EXPIRED_TOKEN : ErrorType.INVALID_TOKEN);
             return;
         }
-        boolean active = Boolean.TRUE.equals(jdbc.queryForObject(
-                "SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND account_status<>'deleting')", Boolean.class, verified.userId()));
+        boolean active;
+        if (verified.sessionId() == 0) {
+            // Accept legacy sessionless tokens until their one-hour expiry.
+            active = Boolean.TRUE.equals(jdbc.queryForObject(
+                    "SELECT EXISTS(SELECT 1 FROM users WHERE id=? AND account_status<>'deleting')",
+                    Boolean.class, verified.userId()));
+        } else if (verified.sessionId() < 0) {
+            active = false;
+        } else {
+            active = Boolean.TRUE.equals(jdbc.queryForObject("""
+                    SELECT EXISTS (
+                        SELECT 1 FROM users u
+                        WHERE u.id=? AND u.account_status<>'deleting'
+                          AND EXISTS (
+                              SELECT 1 FROM refresh_sessions r
+                              WHERE r.id=? AND r.user_id=u.id AND r.revoked_at IS NULL AND r.expires_at>?
+                          )
+                    )
+                    """, Boolean.class, verified.userId(), verified.sessionId(),
+                    Timestamp.from(Instant.now(clock))));
+        }
         if (!active) { write(request, response, ErrorType.INVALID_TOKEN); return; }
         var authentication = new UsernamePasswordAuthenticationToken(verified.userId(), null, List.of());
         SecurityContextHolder.getContext().setAuthentication(authentication);
